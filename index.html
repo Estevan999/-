@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Linguist Protocol | 跨文化通讯智能终端</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+JP&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.12.0/tsparticles.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #00f3ff;
+            --secondary: #bc13fe;
+            --bg: #050505;
+            --panel-bg: rgba(10, 15, 30, 0.85);
+            --hint-color: #fcee0a;
+            --text-main: #e0fbfc;
+        }
+
+        body {
+            font-family: 'Share Tech Mono', 'Noto Sans JP', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #tsparticles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .system-header {
+            width: 100%;
+            background: linear-gradient(90deg, #000, rgba(10, 20, 40, 0.9), #000);
+            padding: 20px 0;
+            text-align: center;
+            border-bottom: 2px solid var(--primary);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.3);
+            z-index: 10;
+            position: relative;
+        }
+
+        .status-tags {
+            font-size: 0.75rem;
+            color: var(--secondary);
+            letter-spacing: 2px;
+            margin-top: 5px;
+            text-transform: uppercase;
+            font-family: 'Orbitron';
+        }
+
+        .protocol-selector {
+            display: flex;
+            gap: 12px;
+            margin: 25px 0;
+            z-index: 10;
+            flex-wrap: wrap;
+            justify-content: center;
+            position: relative;
+        }
+
+        .protocol-btn {
+            background: rgba(0, 243, 255, 0.05);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 10px 18px;
+            cursor: pointer;
+            font-family: 'Orbitron';
+            font-size: 0.85rem;
+            transition: 0.3s;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+
+        .protocol-btn.active {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 15px var(--primary);
+            font-weight: 700;
+        }
+
+        .main-terminal {
+            display: grid;
+            grid-template-columns: 1fr 1fr 340px;
+            gap: 20px;
+            width: 95%;
+            max-width: 1550px;
+            margin-top: 10px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .terminal-panel {
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            height: 520px;
+            padding: 25px;
+            overflow-y: auto;
+            position: relative;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.05);
+        }
+
+        .panel-label {
+            position: absolute;
+            top: 8px;
+            right: 15px;
+            font-size: 0.7rem;
+            color: var(--primary);
+            font-family: 'Orbitron';
+            opacity: 0.8;
+        }
+
+        .text-stream {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            text-align: justify;
+        }
+
+        #insight-stream {
+            color: var(--hint-color);
+            font-size: 0.9rem;
+            border-left: 2px solid var(--hint-color);
+            padding-left: 15px;
+        }
+
+        .action-group {
+            margin: 40px 0;
+            display: flex;
+            gap: 30px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .cyber-btn {
+            padding: 18px 55px;
+            font-family: 'Orbitron';
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+            letter-spacing: 2px;
+            clip-path: polygon(15% 0, 100% 0, 85% 100%, 0 100%);
+        }
+
+        #btn-execute { background: #fcee0a; color: #000; }
+        #btn-flush { background: #ff003c; color: #fff; }
+
+        .typing::after { content: '█'; animation: blink 0.8s step-end infinite; color: var(--primary); }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            color: var(--primary);
+            font-family: 'Orbitron';
+            text-align: center;
+        }
+
+        /* 骨架屏效果 */
+        .skeleton {
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(0,243,255,0.1) 50%, rgba(255,255,255,0) 100%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        @keyframes loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    </style>
+</head>
+<body>
+    <div id="tsparticles"></div>
+
+    <div class="system-header">
+        <h1 style="margin:0; letter-spacing:10px; color:var(--primary); font-family: 'Orbitron';">AI-LINGUIST PROTOCOL</h1>
+        <div class="status-tags" id="status-bar">MODE: FULL_AI_GENERATIVE | STATUS: READY</div>
+    </div>
+
+    <div class="protocol-selector" id="protocol-tabs">
+        <button class="protocol-btn active" data-lang="en">PROT_01: ENGLISH</button>
+        <button class="protocol-btn" data-lang="jp">PROT_02: 日本语</button>
+        <button class="protocol-btn" data-lang="fr">PROT_03: FRANÇAIS</button>
+        <button class="protocol-btn" data-lang="de">PROT_04: DEUTSCH</button>
+        <button class="protocol-btn" data-lang="es">PROT_05: ESPAÑOL</button>
+    </div>
+
+    <div class="main-terminal">
+        <div class="terminal-panel" id="panel-source">
+            <span class="panel-label">>> NEURAL_SOURCE</span>
+            <div id="source-out" class="text-stream"></div>
+        </div>
+        <div class="terminal-panel" id="panel-sync">
+            <span class="panel-label">>> SEMANTIC_SYNC</span>
+            <div id="sync-out" class="text-stream" style="color: #a8b2d1;"></div>
+        </div>
+        <div class="terminal-panel" id="panel-logic" style="border-color: var(--hint-color);">
+            <span class="panel-label" style="color:var(--hint-color)">>> CULTURAL_LOGIC</span>
+            <div id="insight-stream" class="text-stream"></div>
+            <div id="loading" class="loading-overlay">
+                <div>
+                    <div style="font-size: 1.5rem; margin-bottom: 10px;">GENERATING SCENARIO...</div>
+                    <small style="opacity:0.6; font-family: 'Share Tech Mono';">ACCESSING DEEPSEEK-V3 NODES</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-group">
+        <button class="cyber-btn" id="btn-execute">INITIALIZE AI</button>
+        <button class="cyber-btn" id="btn-flush">PURGE</button>
+    </div>
+
+    <script>
+        // --- 系统配置 ---
+        const apiKey = "sk-7d1ca1a807a3431d8563596eea96a2bd"; 
+        const apiUrl = "https://api.deepseek.com/chat/completions";
+
+        const DB_FALLBACK = {
+            en: [{ text: "Could we perhaps circle back to this item later in the meeting?", sync: "我们或许可以在稍后的会议中再回到这个议题上？", insight: "● 核心痛点：英式委婉语(Hedge)。\n● AI方案：识别'Perhaps'作为拒绝暗示。\n● 专家提示：这通常意味着当前提议不被看好。" }],
+            jp: [{ text: "この件に関しては、前向きに検討させていただきます。", sync: "关于这件事，我们会积极考虑的。", insight: "● 核心痛点：日语本音与建前(Tatemae)。\n● AI方案：警惕'积极考虑'往往等同于拒绝。\n● 专家提示：需观察对方是否提及后续时间表。" }]
+        };
+
+        let activeLang = 'en';
+        let cursor = 0;
+        let running = false;
+        let loop = null;
+        let currentData = null;
+
+        const sourceEl = document.getElementById('source-out');
+        const syncEl = document.getElementById('sync-out');
+        const insightEl = document.getElementById('insight-stream');
+        const loadingEl = document.getElementById('loading');
+        const statusBar = document.getElementById('status-bar');
+
+        // --- API 请求：全量数据生成 ---
+        async function fetchAIContent(lang, retries = 5, delay = 1000) {
+            const langMap = { en: "English", jp: "Japanese", fr: "French", de: "German", es: "Spanish" };
+            
+            const systemPrompt = `You are a Cross-Cultural Communication Intelligence. 
+            Generate a realistic workplace dialogue or professional scenario in ${langMap[lang]}.
+            You must return a JSON object with:
+            "text": The ${langMap[lang]} text (one paragraph or dialogue).
+            "sync": Precise Chinese translation.
+            "insight": Deep cross-cultural analysis in Chinese (3 bullet points).
+            NO EXTRA TEXT. PURE JSON ONLY.`;
+
+            const userPrompt = `Create a high-stakes business scenario involving ${langMap[lang]} cultural nuances (e.g., hierarchy, directness, or etiquette).`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        messages: [
+                            { role: "system", content: systemPrompt },
+                            { role: "user", content: userPrompt }
+                        ],
+                        response_format: { type: 'json_object' }
+                    })
+                });
+
+                if (!response.ok) throw new Error(`HTTP_${response.status}`);
+
+                const data = await response.json();
+                let content = data.choices[0].message.content;
+                return JSON.parse(content.replace(/```json|```/g, "").trim());
+            } catch (error) {
+                console.warn(`Retry ${6-retries}: ${error.message}`);
+                if (retries > 0) {
+                    await new Promise(res => setTimeout(res, delay));
+                    return fetchAIContent(lang, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+
+        // --- 核心流式渲染逻辑 ---
+        function streamEffect() {
+            if (cursor < currentData.text.length) {
+                // 原文流式输出
+                sourceEl.textContent = currentData.text.substring(0, cursor + 1);
+                
+                // 翻译同步按比例输出
+                const progress = (cursor + 1) / currentData.text.length;
+                const syncChars = Math.floor(currentData.sync.length * progress);
+                syncEl.textContent = currentData.sync.substring(0, syncChars);
+                
+                // 洞察面板在进程过半后浮现
+                if(progress > 0.4) {
+                    insightEl.style.opacity = progress;
+                    insightEl.textContent = currentData.insight;
+                }
+                
+                cursor++;
+                sourceEl.scrollTop = sourceEl.scrollHeight;
+            } else {
+                clearInterval(loop);
+                running = false;
+                sourceEl.classList.remove('typing');
+                statusBar.textContent = "TERMINAL: STABLE | LINK: COMPLETED";
+            }
+        }
+
+        function purge() {
+            clearInterval(loop);
+            running = false;
+            cursor = 0;
+            sourceEl.textContent = "";
+            syncEl.textContent = "";
+            insightEl.textContent = "";
+            insightEl.style.opacity = 0;
+            sourceEl.classList.remove('typing');
+            statusBar.textContent = "TERMINAL: STABLE | LINK: READY";
+            loadingEl.style.display = 'none';
+        }
+
+        document.getElementById('btn-execute').onclick = async () => {
+            if (running) return;
+            purge();
+            
+            loadingEl.style.display = 'flex';
+            statusBar.textContent = "TERMINAL: ACTIVE | LINK: REQUESTING_AI_GEN";
+
+            try {
+                currentData = await fetchAIContent(activeLang);
+                statusBar.textContent = "TERMINAL: ACTIVE | LINK: DATA_STREAMS_BUFFERED";
+            } catch (e) {
+                console.error("API Error:", e);
+                currentData = DB_FALLBACK[activeLang]?.[0] || DB_FALLBACK['en'][0];
+                statusBar.textContent = "TERMINAL: LOCAL_MODE | LINK: EMERGENCY_DB";
+            } finally {
+                loadingEl.style.display = 'none';
+            }
+
+            running = true;
+            sourceEl.classList.add('typing');
+            loop = setInterval(streamEffect, 25); // 稍微加快一点速度，增强科技感
+        };
+
+        document.getElementById('btn-flush').onclick = purge;
+
+        // 切换语言
+        document.getElementById('protocol-tabs').onclick = (e) => {
+            if(e.target.dataset.lang) {
+                document.querySelectorAll('.protocol-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                activeLang = e.target.dataset.lang;
+                purge();
+            }
+        };
+
+        // 初始化背景
+        window.addEventListener('load', () => {
+            if (typeof tsParticles !== 'undefined') {
+                tsParticles.load("tsparticles", {
+                    particles: {
+                        number: { value: 40, density: { enable: true, area: 1000 } },
+                        color: { value: "#00f3ff" },
+                        links: { enable: true, distance: 200, color: "#00f3ff", opacity: 0.15 },
+                        move: { enable: true, speed: 0.5 }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
